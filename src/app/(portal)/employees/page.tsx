@@ -23,6 +23,7 @@ import {
 import { ListPagination } from "@/components/ui/list-pagination";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { rangeForYearMonth } from "@/lib/date-presets";
 import { fetchAccountsEmployees } from "@/lib/api/accounts-hr";
 import {
   downloadExcel,
@@ -88,21 +89,29 @@ export default function AccountsEmployeesPage() {
   });
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      search?: string;
+      status: "active" | "inactive" | "all";
+      year: number;
+      month: number;
+      label: string;
+    }) => {
       const exportRows = await fetchAllPages(
         (page, limit) =>
           fetchAccountsEmployees({
             page,
             limit,
-            search: search.trim() || undefined,
-            status,
-            year: yearNum,
-            month: monthNum,
+            search: vars.search,
+            status: vars.status,
+            year: vars.year,
+            month: vars.month,
           }),
         { limit: 100 },
       );
+      const range = rangeForYearMonth(vars.year, vars.month);
+      const slug = range ? `${range.from}_${range.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-employees-${excelStamp()}`,
+        filename: `pickfoo-employees-${slug}`,
         sheetName: "Employees",
         columns: [
           { header: "Name", value: (r) => r.name },
@@ -115,7 +124,7 @@ export default function AccountsEmployeesPage() {
             value: (r) => Number(r.monthlySalary) || 0,
           },
           {
-            header: `${monthLabel} paid`,
+            header: `${vars.label} paid`,
             value: (r) => (r.salaryMonth?.paid ? "Yes" : "No"),
           },
           {
@@ -133,9 +142,10 @@ export default function AccountsEmployeesPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -150,7 +160,15 @@ export default function AccountsEmployeesPage() {
         </div>
         <ExportExcelButton
           loading={excelMutation.isPending}
-          onClick={() => excelMutation.mutate()}
+          onClick={() =>
+            excelMutation.mutate({
+              search: search.trim() || undefined,
+              status,
+              year: yearNum,
+              month: monthNum,
+              label: monthLabel,
+            })
+          }
         />
       </div>
 

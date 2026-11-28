@@ -158,15 +158,22 @@ export default function PartnerLedgerPage() {
   const summary = ledger?.summary;
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      from?: string;
+      to?: string;
+      direction?: "credit" | "debit";
+      label: string;
+    }) => {
       const exportRows = await fetchPartnerLedgerTransactions(partnerId, {
-        from: dateRange.from,
-        to: dateRange.to,
-        direction: direction === "all" ? undefined : direction,
+        from: vars.from,
+        to: vars.to,
+        direction: vars.direction,
         limit: 500,
       });
+      const slug =
+        vars.from && vars.to ? `${vars.from}_${vars.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-partner-ledger-${excelStamp()}`,
+        filename: `pickfoo-partner-ledger-${slug}`,
         sheetName: "Partner ledger",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
@@ -185,9 +192,10 @@ export default function PartnerLedgerPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -252,7 +260,14 @@ export default function PartnerLedgerPage() {
           </div>
           <ExportExcelButton
             loading={excelMutation.isPending}
-            onClick={() => excelMutation.mutate()}
+            onClick={() =>
+              excelMutation.mutate({
+                from: dateRange.from,
+                to: dateRange.to,
+                direction: direction === "all" ? undefined : direction,
+                label: periodLabel,
+              })
+            }
           />
         </div>
       </div>

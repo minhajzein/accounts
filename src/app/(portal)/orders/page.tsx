@@ -146,20 +146,27 @@ export default function OrdersPage() {
   const summary = data?.summary;
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      from?: string;
+      to?: string;
+      status?: string;
+      label: string;
+    }) => {
       const exportRows = await fetchAllPages(
         (page, limit) =>
           fetchAccountsOrders({
             page,
             limit,
-            from: dateRange.from,
-            to: dateRange.to,
-            status: status === "all" ? undefined : status,
+            from: vars.from,
+            to: vars.to,
+            status: vars.status,
           }),
         { limit: 50 },
       );
+      const slug =
+        vars.from && vars.to ? `${vars.from}_${vars.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-orders-${excelStamp()}`,
+        filename: `pickfoo-orders-${slug}`,
         sheetName: "Orders",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
@@ -180,9 +187,10 @@ export default function OrdersPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -197,7 +205,14 @@ export default function OrdersPage() {
         </div>
         <ExportExcelButton
           loading={excelMutation.isPending}
-          onClick={() => excelMutation.mutate()}
+          onClick={() =>
+            excelMutation.mutate({
+              from: dateRange.from,
+              to: dateRange.to,
+              status: status === "all" ? undefined : status,
+              label: periodLabel,
+            })
+          }
         />
       </div>
 

@@ -35,6 +35,7 @@ import {
   DATE_PRESETS,
   periodLabelFor,
   rangeForPreset,
+  rangeForYearMonth,
   startOfLocalDay,
   toYmd,
   type DatePreset,
@@ -221,6 +222,19 @@ export default function PlatformLedgerPage() {
     [preset, customFrom, customTo],
   );
 
+  const selectReportPeriod = (nextYear: string, nextMonth: string) => {
+    startTransition(() => {
+      setReportYear(nextYear);
+      setReportMonth(nextMonth);
+      setPage(1);
+      const range = rangeForYearMonth(Number(nextYear), Number(nextMonth));
+      if (!range) return;
+      setPreset("custom");
+      setCustomFrom(range.from);
+      setCustomTo(range.to);
+    });
+  };
+
   const { data: wallet, isLoading: isWalletLoading } = useQuery({
     queryKey: ["accounts-wallet"],
     queryFn: fetchPlatformWallet,
@@ -285,23 +299,30 @@ export default function PlatformLedgerPage() {
   });
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      from?: string;
+      to?: string;
+      kind: PlatformLedgerKind;
+      label: string;
+    }) => {
       const rows = await fetchAllPages(
         (page, limit) =>
           fetchPlatformLedger({
             page,
             limit,
-            from: dateRange.from,
-            to: dateRange.to,
-            kind,
+            from: vars.from,
+            to: vars.to,
+            kind: vars.kind,
             includeWallet: false,
             includeAllTime: false,
             includeFilteredCommission: false,
           }),
         { limit: 100 },
       );
+      const slug =
+        vars.from && vars.to ? `${vars.from}_${vars.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-platform-ledger-${excelStamp()}`,
+        filename: `pickfoo-platform-ledger-${slug}`,
         sheetName: "Platform ledger",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
@@ -333,9 +354,10 @@ export default function PlatformLedgerPage() {
         ],
         rows,
       });
-      return rows.length;
+      return { count: rows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -380,7 +402,7 @@ export default function PlatformLedgerPage() {
               min={2020}
               max={2100}
               value={reportYear}
-              onChange={(e) => setReportYear(e.target.value)}
+              onChange={(e) => selectReportPeriod(e.target.value, reportMonth)}
               className="h-9 w-28 border-white/15 bg-black/20 text-white"
             />
           </div>
@@ -388,7 +410,7 @@ export default function PlatformLedgerPage() {
             <Label className="text-xs text-white/50">Month</Label>
             <select
               value={reportMonth}
-              onChange={(e) => setReportMonth(e.target.value)}
+              onChange={(e) => selectReportPeriod(reportYear, e.target.value)}
               className="h-9 w-40 rounded-md border border-white/15 bg-black/20 px-3 text-sm text-white"
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -431,7 +453,14 @@ export default function PlatformLedgerPage() {
           </Button>
           <ExportExcelButton
             loading={excelMutation.isPending}
-            onClick={() => excelMutation.mutate()}
+            onClick={() =>
+              excelMutation.mutate({
+                from: dateRange.from,
+                to: dateRange.to,
+                kind,
+                label: periodLabel,
+              })
+            }
             label="Export ledger XL"
           />
         </CardContent>

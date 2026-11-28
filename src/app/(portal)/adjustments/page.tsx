@@ -150,22 +150,31 @@ export default function AdjustmentsPage() {
   const summary = data?.summary;
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      from?: string;
+      to?: string;
+      purpose: PartnerAdjustmentPurpose;
+      direction?: "credit" | "debit";
+      search?: string;
+      label: string;
+    }) => {
       const exportRows = await fetchAllPages(
         (page, limit) =>
           fetchPartnerAdjustments({
             page,
             limit,
-            from: dateRange.from,
-            to: dateRange.to,
-            purpose,
-            direction: direction === "all" ? undefined : direction,
-            search: debouncedSearch || undefined,
+            from: vars.from,
+            to: vars.to,
+            purpose: vars.purpose,
+            direction: vars.direction,
+            search: vars.search,
           }),
         { limit: 100 },
       );
+      const slug =
+        vars.from && vars.to ? `${vars.from}_${vars.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-partner-adjustments-${excelStamp()}`,
+        filename: `pickfoo-partner-adjustments-${slug}`,
         sheetName: "Adjustments",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
@@ -179,9 +188,10 @@ export default function AdjustmentsPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -226,7 +236,16 @@ export default function AdjustmentsPage() {
         </div>
         <ExportExcelButton
           loading={excelMutation.isPending}
-          onClick={() => excelMutation.mutate()}
+          onClick={() =>
+            excelMutation.mutate({
+              from: dateRange.from,
+              to: dateRange.to,
+              purpose,
+              direction: direction === "all" ? undefined : direction,
+              search: debouncedSearch || undefined,
+              label: periodLabel,
+            })
+          }
         />
       </div>
 

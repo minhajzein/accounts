@@ -57,14 +57,14 @@ export default function RestaurantsPage() {
   const rows = data?.data ?? [];
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { search?: string; status?: string }) => {
       const exportRows = await fetchAllPages(
         (page, limit) =>
           fetchAccountsRestaurants({
             page,
             limit,
-            search: debouncedSearch || undefined,
-            status: status || undefined,
+            search: vars.search,
+            status: vars.status,
           }),
         { limit: 100 },
       );
@@ -106,7 +106,12 @@ export default function RestaurantsPage() {
         </div>
         <ExportExcelButton
           loading={excelMutation.isPending}
-          onClick={() => excelMutation.mutate()}
+          onClick={() =>
+            excelMutation.mutate({
+              search: debouncedSearch || undefined,
+              status: status || undefined,
+            })
+          }
         />
       </div>
 

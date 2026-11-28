@@ -26,6 +26,7 @@ import {
   DATE_PRESETS,
   periodLabelFor,
   rangeForPreset,
+  rangeForYearMonth,
   startOfLocalDay,
   toYmd,
   type DatePreset,
@@ -152,6 +153,18 @@ export default function RestaurantLedgerPage() {
     [preset, customFrom, customTo],
   );
 
+  const selectReportPeriod = (nextYear: string, nextMonth: string) => {
+    startTransition(() => {
+      setReportYear(nextYear);
+      setReportMonth(nextMonth);
+      const range = rangeForYearMonth(Number(nextYear), Number(nextMonth));
+      if (!range) return;
+      setPreset("custom");
+      setCustomFrom(range.from);
+      setCustomTo(range.to);
+    });
+  };
+
   const {
     data: ledger,
     isLoading: isLedgerLoading,
@@ -209,15 +222,22 @@ export default function RestaurantLedgerPage() {
   });
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: {
+      from?: string;
+      to?: string;
+      type?: string;
+      label: string;
+    }) => {
       const exportRows = await fetchRestaurantLedgerTransactions(restaurantId, {
-        from: dateRange.from,
-        to: dateRange.to,
-        type: txType === "all" ? undefined : txType,
+        from: vars.from,
+        to: vars.to,
+        type: vars.type,
         limit: 500,
       });
+      const slug =
+        vars.from && vars.to ? `${vars.from}_${vars.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-restaurant-ledger-${excelStamp()}`,
+        filename: `pickfoo-restaurant-ledger-${slug}`,
         sheetName: "Restaurant ledger",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
@@ -247,9 +267,10 @@ export default function RestaurantLedgerPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -335,7 +356,7 @@ export default function RestaurantLedgerPage() {
               <Input
                 type="number"
                 value={reportYear}
-                onChange={(e) => setReportYear(e.target.value)}
+                onChange={(e) => selectReportPeriod(e.target.value, reportMonth)}
                 className="mt-1 w-24 bg-white/5 border-white/10 text-white h-8"
               />
             </div>
@@ -346,7 +367,7 @@ export default function RestaurantLedgerPage() {
                 min={1}
                 max={12}
                 value={reportMonth}
-                onChange={(e) => setReportMonth(e.target.value)}
+                onChange={(e) => selectReportPeriod(reportYear, e.target.value)}
                 className="mt-1 w-20 bg-white/5 border-white/10 text-white h-8"
               />
             </div>
@@ -367,7 +388,14 @@ export default function RestaurantLedgerPage() {
             </Button>
             <ExportExcelButton
               loading={excelMutation.isPending}
-              onClick={() => excelMutation.mutate()}
+              onClick={() =>
+                excelMutation.mutate({
+                  from: dateRange.from,
+                  to: dateRange.to,
+                  type: txType === "all" ? undefined : txType,
+                  label: periodLabel,
+                })
+              }
             />
           </div>
         </div>

@@ -102,6 +102,23 @@ export function rangeForPreset(preset: DatePreset): {
   }
 }
 
+/** Inclusive IST calendar month as YYYY-MM-DD. Invalid values return null. */
+export function rangeForYearMonth(
+  year: number,
+  month: number,
+): { from: string; to: string } | null {
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return null;
+  const y = Math.trunc(year);
+  const m = Math.trunc(month);
+  if (y < 2000 || y > 2100 || m < 1 || m > 12) return null;
+  const mm = String(m).padStart(2, "0");
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    from: `${y}-${mm}-01`,
+    to: `${y}-${mm}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
 export function periodLabelFor(
   preset: DatePreset,
   customFrom: string,

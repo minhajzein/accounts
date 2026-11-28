@@ -23,6 +23,7 @@ import {
 import { ListPagination } from "@/components/ui/list-pagination";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { rangeForYearMonth } from "@/lib/date-presets";
 import { fetchAccountsExpenses } from "@/lib/api/accounts-hr";
 import {
   downloadExcel,
@@ -96,19 +97,21 @@ export default function AccountsExpensesPage() {
   });
 
   const excelMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (vars: { year: number; month: number; label: string }) => {
       const exportRows = await fetchAllPages(
         (page, limit) =>
           fetchAccountsExpenses({
             page,
             limit,
-            year: yearNum,
-            month: monthNum,
+            year: vars.year,
+            month: vars.month,
           }),
         { limit: 100 },
       );
+      const range = rangeForYearMonth(vars.year, vars.month);
+      const slug = range ? `${range.from}_${range.to}` : excelStamp();
       downloadExcel({
-        filename: `pickfoo-expenses-${excelStamp()}`,
+        filename: `pickfoo-expenses-${slug}`,
         sheetName: "Expenses",
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.occurredAt) },
@@ -120,9 +123,10 @@ export default function AccountsExpensesPage() {
         ],
         rows: exportRows,
       });
-      return exportRows.length;
+      return { count: exportRows.length, label: vars.label };
     },
-    onSuccess: (count) => toast.success(`Exported ${count} rows to Excel`),
+    onSuccess: (result) =>
+      toast.success(`Exported ${result.count} rows · ${result.label}`),
     onError: () => toast.error("Could not export Excel"),
   });
 
@@ -137,7 +141,13 @@ export default function AccountsExpensesPage() {
         </div>
         <ExportExcelButton
           loading={excelMutation.isPending}
-          onClick={() => excelMutation.mutate()}
+          onClick={() =>
+            excelMutation.mutate({
+              year: yearNum,
+              month: monthNum,
+              label: monthLabel,
+            })
+          }
         />
       </div>
 
