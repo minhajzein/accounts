@@ -239,6 +239,7 @@ export default function RestaurantLedgerPage() {
       downloadExcel({
         filename: `pickfoo-restaurant-ledger-${slug}`,
         sheetName: "Restaurant ledger",
+        sortByDate: (r) => r.createdAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           { header: "Type", value: (r) => r.type },

@@ -175,6 +175,7 @@ export default function PartnerLedgerPage() {
       downloadExcel({
         filename: `pickfoo-partner-ledger-${slug}`,
         sheetName: "Partner ledger",
+        sortByDate: (r) => r.createdAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           {

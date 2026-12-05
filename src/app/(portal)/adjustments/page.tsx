@@ -176,6 +176,7 @@ export default function AdjustmentsPage() {
       downloadExcel({
         filename: `pickfoo-partner-adjustments-${slug}`,
         sheetName: "Adjustments",
+        sortByDate: (r) => r.createdAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           { header: "Purpose", value: (r) => purposeLabel(r.purpose) },

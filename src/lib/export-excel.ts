@@ -40,17 +40,41 @@ function sheetNameSafe(name: string): string {
   return cleaned || "Sheet1";
 }
 
+function sortRowsByDateAsc<T>(
+  rows: T[],
+  dateOf: (row: T) => string | Date | null | undefined,
+): T[] {
+  const time = (row: T): number => {
+    const v = dateOf(row);
+    if (!v) return Number.POSITIVE_INFINITY;
+    const t = (v instanceof Date ? v : new Date(v)).getTime();
+    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
+  };
+  return rows
+    .map((row, i) => ({ row, i, t: time(row) }))
+    .sort((a, b) => (a.t === b.t ? a.i - b.i : a.t < b.t ? -1 : 1))
+    .map((x) => x.row);
+}
+
 export function downloadExcel<T>(input: {
   filename: string;
   sheetName?: string;
   columns: ExcelColumn<T>[];
   rows: T[];
+  /**
+   * Date of each row. When given, rows are written oldest first
+   * (e.g. 1 Nov → 30 Nov); rows without a valid date go last.
+   */
+  sortByDate?: (row: T) => string | Date | null | undefined;
 }): void {
   const sheet = sheetNameSafe(input.sheetName || "Ledger");
   const header = `<Row>${input.columns
     .map((c) => cellXml(c.header))
     .join("")}</Row>`;
-  const body = input.rows
+  const rows = input.sortByDate
+    ? sortRowsByDateAsc(input.rows, input.sortByDate)
+    : input.rows;
+  const body = rows
     .map(
       (row) =>
         `<Row>${input.columns.map((c) => cellXml(c.value(row))).join("")}</Row>`,

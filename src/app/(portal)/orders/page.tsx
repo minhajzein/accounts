@@ -168,6 +168,7 @@ export default function OrdersPage() {
       downloadExcel({
         filename: `pickfoo-orders-${slug}`,
         sheetName: "Orders",
+        sortByDate: (r) => r.createdAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           { header: "Order", value: (r) => r.pickfooId || r.id },

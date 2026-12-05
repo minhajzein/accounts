@@ -324,6 +324,7 @@ export default function PlatformLedgerPage() {
       downloadExcel({
         filename: `pickfoo-platform-ledger-${slug}`,
         sheetName: "Platform ledger",
+        sortByDate: (r) => r.createdAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           { header: "Type", value: (r) => kindLabel(entryKind(r)) },

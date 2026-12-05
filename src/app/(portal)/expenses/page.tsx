@@ -113,6 +113,7 @@ export default function AccountsExpensesPage() {
       downloadExcel({
         filename: `pickfoo-expenses-${slug}`,
         sheetName: "Expenses",
+        sortByDate: (r) => r.occurredAt,
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.occurredAt) },
           { header: "Tag", value: (r) => r.tag },
