@@ -9,6 +9,8 @@ export interface AccountsOrderRow {
   pickfooId?: string | null;
   status: string;
   paymentStatus?: string | null;
+  refundKind?: "full" | "partial" | string | null;
+  refundAmount?: number | null;
   orderType?: string;
   totalAmount?: number | null;
   itemTotal?: number | null;
@@ -27,6 +29,21 @@ export interface AccountsOrderRow {
   restaurantName?: string | null;
   deliveryPartnerName?: string | null;
   createdAt: string;
+}
+
+/**
+ * Status to show: an order refunded in full (even after delivery) is
+ * "refunded"; a partial refund (e.g. one missing item) keeps its status.
+ * Same rule as the admin panel.
+ */
+export function accountsOrderStatusLabel(
+  row: Pick<AccountsOrderRow, "status" | "paymentStatus" | "refundKind">,
+): string {
+  if (row.refundKind === "partial") return row.status;
+  if (row.paymentStatus === "refunded" || row.refundKind === "full") {
+    return "refunded";
+  }
+  return row.status;
 }
 
 export interface AccountsOrdersResponse {

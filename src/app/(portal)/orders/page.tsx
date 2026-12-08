@@ -31,7 +31,10 @@ import {
   toYmd,
   type DatePreset,
 } from "@/lib/date-presets";
-import { fetchAccountsOrders } from "@/lib/api/accounts-entities";
+import {
+  accountsOrderStatusLabel,
+  fetchAccountsOrders,
+} from "@/lib/api/accounts-entities";
 import {
   downloadExcel,
   excelStamp,
@@ -51,6 +54,7 @@ const STATUS_TABS = [
   { id: "all", label: "All" },
   { id: "active", label: "Active" },
   { id: "delivered", label: "Delivered" },
+  { id: "refunded", label: "Refunded" },
   { id: "cancelled", label: "Cancelled" },
 ] as const;
 
@@ -172,7 +176,7 @@ export default function OrdersPage() {
         columns: [
           { header: "When", value: (r) => formatExcelDate(r.createdAt) },
           { header: "Order", value: (r) => r.pickfooId || r.id },
-          { header: "Status", value: (r) => r.status },
+          { header: "Status", value: (r) => accountsOrderStatusLabel(r) },
           { header: "Payment", value: (r) => r.paymentStatus || "" },
           { header: "Restaurant", value: (r) => r.restaurantName || "" },
           { header: "Partner", value: (r) => r.deliveryPartnerName || "" },
@@ -395,7 +399,7 @@ export default function OrdersPage() {
                             variant="outline"
                             className="border-white/20 text-white/70 capitalize"
                           >
-                            {row.status}
+                            {accountsOrderStatusLabel(row)}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
