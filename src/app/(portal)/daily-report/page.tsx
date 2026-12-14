@@ -81,10 +81,10 @@ const COLUMNS: Array<{
   { key: "partnerBonus", label: "Partner bonus" },
   { key: "expenses", label: "Expenses" },
   { key: "refunded", label: "Refunded" },
-  { key: "finalBalance", label: "Final balance", strong: true },
   { key: "offersByPlatform", label: "Offers by Pickfoo (info)" },
   { key: "offersByRestaurants", label: "Offers by restaurants (info)" },
   { key: "refundFees", label: "Refund fees (recovered, info)" },
+  { key: "finalBalance", label: "Final balance", strong: true },
 ];
 
 export default function DailyReportPage() {
