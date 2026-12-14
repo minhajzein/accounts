@@ -6,11 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bike,
+  CalendarDays,
   ClipboardList,
   Gift,
   Loader2,
   LogOut,
   Receipt,
+  Sheet,
   Store,
   UserRound,
   Wallet,
@@ -20,8 +22,10 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { name: "Platform ledger", href: "/", icon: Wallet },
+  { name: "Daily report", href: "/daily-report", icon: CalendarDays },
   { name: "Orders", href: "/orders", icon: ClipboardList },
   { name: "Restaurants", href: "/restaurants", icon: Store },
+  { name: "Restaurant monthly", href: "/restaurant-monthly", icon: Sheet },
   { name: "Partners", href: "/partners", icon: Bike },
   { name: "Employees", href: "/employees", icon: UserRound },
   { name: "Expenses", href: "/expenses", icon: Receipt },

@@ -42,6 +42,8 @@ export interface PlatformLedgerEntry {
   totalAmount?: number | null;
   commissionPercent?: number;
   platformCommission?: number;
+  /** Food offer paid by the platform (platform cost, not taken from the restaurant). */
+  platformOfferFunding?: number;
   createdAt?: string | null;
 }
 

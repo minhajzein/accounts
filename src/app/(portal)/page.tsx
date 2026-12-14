@@ -338,12 +338,18 @@ export default function PlatformLedgerPage() {
             value: (r) => r.pickfooId || r.reference || r.id,
           },
           { header: "Status", value: (r) => r.status || "" },
-          { header: "Amount", value: (r) => entryAmount(r) },
           {
             header: "Commission",
             value: (r) =>
               entryKind(r) === "commission"
                 ? Number(r.platformCommission) || 0
+                : "",
+          },
+          {
+            header: "Platform offer",
+            value: (r) =>
+              entryKind(r) === "commission"
+                ? Number(r.platformOfferFunding) || 0
                 : "",
           },
           { header: "GST", value: (r) => Number(r.gstAmount) || 0 },
@@ -352,6 +358,7 @@ export default function PlatformLedgerPage() {
             value: (r) => r.gstDestination || "",
           },
           { header: "Notes", value: (r) => r.notes || "" },
+          { header: "Final amount", value: (r) => entryAmount(r) },
         ],
         rows,
       });

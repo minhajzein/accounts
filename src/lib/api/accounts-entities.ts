@@ -373,3 +373,40 @@ export async function fetchPartnerLedgerTransactions(
   );
   return data.data ?? [];
 }
+
+export type RestaurantMonthlyRow = {
+  restaurantId: string;
+  restaurantName: string;
+  commissionPercent: number;
+  orders: number;
+  /** Food (after restaurant-paid offers) + packing + GST. No delivery fee / tip. */
+  orderValue: number;
+  commission: number;
+  /** GST kept by Pickfoo (restaurant has no valid GSTIN). */
+  gstToPickfoo: number;
+  amountToRestaurant: number;
+  deductions: number;
+  netToRestaurant: number;
+};
+
+export type RestaurantMonthlySummary = {
+  year: number;
+  month: number;
+  label: string;
+  rows: RestaurantMonthlyRow[];
+  totals: Omit<
+    RestaurantMonthlyRow,
+    "restaurantId" | "restaurantName" | "commissionPercent"
+  >;
+};
+
+export async function fetchRestaurantMonthlySummary(
+  year: number,
+  month: number,
+): Promise<RestaurantMonthlySummary> {
+  const { data } = await api.get(`/accounts/restaurants/monthly-summary`, {
+    params: { year, month },
+    timeout: 60000,
+  });
+  return data.data;
+}
